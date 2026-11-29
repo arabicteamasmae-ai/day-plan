@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Day Plan</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Day Plan">
+<meta name="theme-color" content="#0f4d40">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and devotional, a quiet companion that holds Asmae's own decisions in front of her
+   IDEA: the day measured by the sun, the way the five prayers measure it
+   PICTURE: a sky arc from Fajr to Isha over a Salé skyline, the sun at its place right now
+   COLOUR and TYPE: zellige green fields on lime-wash white, one terracotta accent; Outfit, Amiri for Arabic
+   LAYOUT: phone column (sky, NOW, NEXT, food, dhikr) with a bottom tab bar; wide screens add the day list */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0a1714);--ink:light-dark(#10241f,#e7eeea);--muted:light-dark(#55665f,#9db1a9);
+--card:light-dark(#ffffff,#11241f);--line:light-dark(#dbe3de,#23403a);
+--green:#0f4d40;--green2:light-dark(#0f5c4d,#43b597);--soft:light-dark(#e3eee9,#163029);
+--terra:light-dark(#b8472f,#ef8f73);--terraSoft:light-dark(#f8e6df,#3a211b);
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.ar{font-family:Amiri,'Noto Naskh Arabic',serif;direction:rtl;unicode-bidi:isolate}
+#app{max-width:1180px;margin:0 auto;padding:calc(var(--sat) + 12px) max(4vw,14px) calc(var(--sab) + 92px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.top h1{font-size:22px;line-height:1.1;margin:0;font-weight:600}
+.daytype{color:var(--muted);font-size:15px}
+.pill{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:44px}
+.layout{display:grid;gap:14px}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}#view-day[hidden]{display:block!important}.tab-day{display:none!important}#view-day{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs.hw{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sky{border-radius:22px;overflow:hidden;background:var(--green)}
+.fig{position:relative;height:clamp(190px,30vh,280px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.prayers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--green);color:#e9f1ed;padding:6px 4px 10px}
+.pr{text-align:center;padding:6px 2px;border-radius:12px}
+.pr .ar{font-size:18px;line-height:1.3;display:block}
+.pr b{display:block;font-weight:600;font-size:14px}
+.pr span{font-size:13px;opacity:.85;white-space:nowrap}
+.pr.isnext{background:rgba(255,255,255,.14);box-shadow:inset 0 -3px 0 #ef8f73}
+.pr.done{opacity:.55}
+.nextp{margin:0;padding:0 16px 14px;background:var(--green);color:#e9f1ed;font-size:15px}
+.now{background:var(--green);color:#f2f7f4;border-radius:22px;padding:20px 20px 18px}
+.lbl{font-size:13px;letter-spacing:.02em;opacity:.8;display:flex;justify-content:space-between;gap:8px}
+.now h2{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:6px 0 4px;font-weight:700;text-wrap:balance}
+.now .ar{font-size:26px;line-height:1.4;margin:0;text-align:left}
+.now .tr{font-size:15px;opacity:.85;margin:0 0 6px}
+.now p.note{margin:6px 0 14px;font-size:17px;opacity:.95}
+.left{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.left strong{font-size:24px;font-weight:600;white-space:nowrap}
+.left span{opacity:.85;white-space:nowrap}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#ef8f73;border-radius:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.next{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.next .k{color:var(--muted);font-size:13px}
+.next h3{margin:2px 0 0;font-size:20px;font-weight:600;line-height:1.2}
+.next .t{text-align:right;white-space:nowrap}
+.next .t b{display:block;font-size:20px;font-weight:600}
+.next .t span{color:var(--muted);font-size:14px}
+.food{background:var(--terraSoft);border-color:transparent;display:flex;gap:12px;align-items:flex-start}
+.food .tag{flex:none;background:var(--terra);color:#fff;border-radius:999px;font-size:13px;font-weight:600;padding:3px 10px;margin-top:2px;white-space:nowrap}
+.food p{margin:0;font-size:16px}
+.dhikr{display:block;width:100%;text-align:center;background:var(--soft);border:0;border-radius:18px;padding:14px 16px;min-height:44px}
+.dhikr .ar{font-size:28px;line-height:1.5;display:block}
+.dhikr .tr{font-weight:600}
+.dhikr .mn{color:var(--muted);font-size:14px;display:block}
+.daychips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.daychips button{flex:none;min-height:40px;min-width:48px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.daychips button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:12px;padding:10px 6px;border-bottom:1px solid var(--line);border-radius:10px}
+.list .tm{font-size:19px;font-weight:600;text-align:right;white-space:nowrap;line-height:1.25}
+.list .tm small{font-size:12px;font-weight:500;color:var(--muted)}
+.list .ti{font-weight:600;line-height:1.3}
+.list .nt{color:var(--muted);font-size:14px}
+.list .ar{display:block;font-size:19px;line-height:1.4;color:var(--green2);text-align:left}
+.list .trn{font-size:14px;color:var(--green2)}
+.list li.pray .ti{color:var(--green2)}
+.list li.past{opacity:.5}
+.list li.cur{background:var(--soft);box-shadow:inset 4px 0 0 var(--terra)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px max(2vw,8px) calc(var(--sab) + 6px)}
+.tabs.hw{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button{background:none;border:0;min-height:52px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--muted);border-radius:12px}
+.tabs button[aria-current=true]{color:var(--green2);font-weight:600}
+.tabs svg{width:24px;height:24px}
+.overlay{position:fixed;inset:0;z-index:20}
+.start{background:var(--green);color:#f2f7f4;display:grid;place-items:center;padding:24px;text-align:center}
+.start .ar{font-size:44px;line-height:1.4;margin:0}
+.start .tr{opacity:.85;margin:0 0 18px}
+.start h2{font-size:34px;line-height:1.1;margin:0 0 6px}
+.start p{max-width:30ch;margin:0 auto 22px;opacity:.9}
+.big{display:block;width:100%;max-width:320px;margin:0 auto 10px;min-height:56px;border-radius:999px;border:0;background:#f2f7f4;color:var(--green);font-weight:700;font-size:19px}
+.ghost{background:none;border:0;color:inherit;opacity:.85;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.slides{background:#0c3d33;color:#f2f7f4;display:flex;flex-direction:column;padding:calc(var(--sat) + 10px) 0 calc(var(--sab) + 10px)}
+.slnow{margin:0 16px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.slnow b{white-space:nowrap}
+.track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;display:grid;align-content:center;padding:24px clamp(24px,8vw,90px);min-width:0}
+.slide .kind{font-size:15px;color:#ef8f73;font-weight:600;margin-bottom:12px}
+.slide p{font-size:clamp(28px,7.5vw,48px);line-height:1.15;font-weight:600;margin:0;text-wrap:balance}
+.slbar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 14px}
+.slbar button{min-height:48px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:inherit}
+.dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;flex:1}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.on{background:#ef8f73}
+.sheet{background:var(--bg);overflow-y:auto;padding:calc(var(--sat) + 0px) 0 calc(var(--sab) + 90px)}
+.shead{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(var(--sat) + 10px) max(4vw,14px) 10px}
+.shead h2{margin:0;font-size:22px}
+.sbody{max-width:760px;margin:0 auto;padding:6px max(4vw,14px)}
+.sbody h3{font-size:19px;margin:26px 0 8px}
+.sbody .hint{color:var(--muted);font-size:14px;margin:-2px 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row label{flex:1 1 12em}
+input[type=text],input[type=time],input[type=number],select,textarea{font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+input[type=number]{width:5.5em}
+input[type=time]{width:7.8em}
+textarea{min-height:64px;resize:vertical}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--green2)}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.btn.warn{color:var(--terra);border-color:var(--terra)}
+:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
+details.blk{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
+details.blk summary{list-style:none;padding:12px 14px;min-height:44px;display:flex;gap:10px;align-items:center;cursor:pointer}
+details.blk summary::-webkit-details-marker{display:none}
+details.blk summary b{white-space:nowrap;font-weight:600}
+.blkbody{padding:0 14px 14px;display:grid;gap:8px}
+.two{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ptab{width:100%;border-collapse:collapse}
+.ptab td,.ptab th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.ptab th{font-size:13px;color:var(--muted);font-weight:500}
+.ptab td.n{white-space:nowrap}
+.cm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cm select{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:calc(var(--sab) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:40;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.track{scroll-behavior:auto}.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div><h1 id="date">Today</h1><div class="daytype" id="daytype"></div></div>
+    <button class="pill" id="voiceBtn" type="button" aria-label="Voice on or off"></button>
+  </header>
+  <div class="layout">
+    <main id="view-today">
+      <section class="sky" aria-label="Where the sun is in my day">
+        <div class="fig" id="skyFig"><svg id="sky" role="img" aria-label="Sun path from Fajr to Isha"></svg></div>
+        <div class="prayers" id="prayers"></div>
+        <p class="nextp" id="nextPrayer"></p>
+      </section>
+      <div style="display:grid;gap:12px;margin-top:12px">
+        <section class="now" id="now" aria-live="polite"></section>
+        <section class="card next" id="next"></section>
+        <section class="card food" id="food"></section>
+        <button class="dhikr" id="dhikr" type="button" aria-label="Next dhikr"></button>
+      </div>
+    </main>
+    <section id="view-day" hidden class="card" aria-label="My day">
+      <div class="daychips" id="dayChips"></div>
+      <ol class="list" id="dayList"></ol>
+    </section>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Main">
+  <button type="button" data-tab="today" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Now</button>
+  <button type="button" data-tab="day" class="tab-day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2"/><circle cx="3.5" cy="12" r="1.2"/><circle cx="3.5" cy="18" r="1.2"/></svg>My day</button>
+  <button type="button" data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M10 10l4 2-4 2z"/></svg>Reminders</button>
+  <button type="button" data-tab="watch" id="watchTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>One video</button>
+  <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</nav>
+
+<div class="overlay start" id="start">
+  <div>
+    <p class="ar">بِسْمِ اللّٰهِ</p>
+    <p class="tr">Bismillah</p>
+    <h2>Start my day</h2>
+    <p>Tap to turn on the voice. It will tell you when it's time for the next thing.</p>
+    <button class="big" id="startBtn" type="button">Start with voice</button>
+    <button class="ghost" id="startSilent" type="button">Start without voice</button>
+  </div>
+</div>
+
+<div class="overlay slides" id="slides" hidden>
+  <div class="slnow" id="slNow"></div>
+  <div class="track" id="track" tabindex="0" aria-label="My reminders"></div>
+  <div class="slbar">
+    <button type="button" id="slPrev">Previous</button>
+    <div class="dots" id="dots"></div>
+    <button type="button" id="slNext">Next</button>
+  </div>
+  <div style="text-align:center;margin-top:8px"><button type="button" class="ghost" id="slClose">Close reminders</button></div>
+</div>
+
+<div class="overlay sheet" id="settings" hidden>
+  <div class="shead"><button class="btn" type="button" id="setClose">Cancel</button><h2>Settings</h2><button class="btn pri" type="button" id="setSave">Save</button></div>
+  <div class="sbody" id="setBody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- prayer times (astronomy), Salé ---------- */
+const LAT=34.0531, LNG=-6.7985;
+const PT=(()=>{const dtr=d=>d*Math.PI/180,rtd=r=>r*180/Math.PI,sin=d=>Math.sin(dtr(d)),cos=d=>Math.cos(dtr(d)),tan=d=>Math.tan(dtr(d));
+const asin=x=>rtd(Math.asin(x)),acos=x=>rtd(Math.acos(x)),atan2=(y,x)=>rtd(Math.atan2(y,x)),acot=x=>rtd(Math.atan(1/x));
+const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a};
+const julian=(y,m,d)=>{if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5};
+const sun=jd=>{const D=jd-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360),L=fix(q+1.915*sin(g)+.02*sin(2*g),360),e=23.439-.00000036*D,RA=fix(atan2(cos(e)*sin(L),cos(L))/15,24);return{decl:asin(sin(e)*sin(L)),eqt:q/15-RA}};
+return(y,m,d)=>{const jd=julian(y,m,d)-LNG/(15*24);const mid=t=>fix(12-sun(jd+t).eqt,24);
+const ang=(a,t,ccw)=>{const dc=sun(jd+t).decl,T=acos((-sin(a)-sin(dc)*sin(LAT))/(cos(dc)*cos(LAT)))/15;return mid(t)+(ccw?-T:T)};
+const asr=t=>{const dc=sun(jd+t).decl;return ang(-acot(1+tan(Math.abs(LAT-dc))),t)};
+let t={fajr:5,sunrise:6,dhuhr:12,asr:13,maghrib:18,isha:18};
+for(let i=0;i<2;i++){const f=k=>t[k]/24;t={fajr:ang(19,f('fajr'),true),sunrise:ang(.833,f('sunrise'),true),dhuhr:mid(f('dhuhr')),asr:asr(f('asr')),maghrib:ang(.833,f('maghrib')),isha:ang(17,f('isha'))}}
+const o={};for(const k in t)o[k]=t[k]-LNG/15;return o}})();
+
+const PRAYERS=[
+ {id:'fajr',en:'Fajr',ar:'الْفَجْرُ'},{id:'dhuhr',en:'Dhuhr',ar:'الظُّهْرُ'},{id:'asr',en:'Asr',ar:'الْعَصْرُ'},
+ {id:'maghrib',en:'Maghrib',ar:'الْمَغْرِبُ'},{id:'isha',en:'Isha',ar:'الْعِشَاءُ'}];
+const DHIKR=[
+ ['سُبْحَانَ اللّٰهِ','Subhan Allah','Glory be to Allah'],
+ ['اَلْحَمْدُ لِلّٰهِ','Alhamdulillah','All praise is for Allah'],
+ ['اَللّٰهُ أَكْبَرُ','Allahu akbar','Allah is the Greatest'],
+ ['لَا إِلٰهَ إِلَّا اللّٰهُ','La ilaha illa Allah','There is no god but Allah'],
+ ['أَسْتَغْفِرُ اللّٰهَ','Astaghfirullah','I ask Allah for forgiveness'],
+ ['سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ','Subhan Allahi wa bihamdih','Glory and praise be to Allah'],
+ ['لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ','La hawla wa la quwwata illa billah','There is no power and no strength except with Allah'],
+ ['اَللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ','Allahumma salli ʿala Muhammad','O Allah, send blessings on Muhammad']];
+const DAYS=['sun','mon','tue','wed','thu','fri','sat'];
+const DAYNAME={sun:'Sunday',mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday'};
+const ORDER=['mon','tue','wed','thu','fri','sat','sun'];
+const KINDS={work:'Work',class:'Class',food:'Food',walk:'Walk',family:'Family',rest:'Rest',spirit:'Spiritual'};
+const CKINDS={away:'Stay away from',commit:"I'm committed to",goal:'My goal',remember:'Remember'};
+
+/* ---------- default plan ---------- */
+let uidN=0;const uid=()=>Date.now().toString(36)+(uidN++).toString(36)+Math.random().toString(36).slice(2,5);
+const B=(s,e,t,k,n,v,extra)=>Object.assign({id:uid(),s,e,t,k,n:n||'',v:v||'',lock:false},extra||{});
+function morning(){return[
+ B('08:00','08:30','Morning latte','food','Latte with regular milk and no sugar. One plain croissant if you want it. Skipping it is even better.','Good morning Asmae. Time for your latte, with no sugar.')]}
+function afternoon(walk){return[
+ B('15:15','15:30','Break','rest','Water. Pray Asr if it is time.','Hey Asmae, take a short break.'),
+ B('15:30','16:00','Walk','walk','30 minutes outside. Phone in your pocket.','Hey Asmae, time for your walk.'),
+ B('16:00','17:00','Main meal','food','High protein, low carb. Stop before you feel full.','Hey Asmae, time for your main meal. High protein, low carb, and stop before you feel full.'),
+ B('17:00','19:00','Family time','family','Be with them. Phone away.','Hey Asmae, family time. Phone away.')]}
+function night(evening){return[
+ ...evening,
+ B('22:30','23:00','Quran before sleep','spirit','Read your Quran, then phone away.','Hey Asmae, time for your Quran, then sleep.',{q:true}),
+ B('23:00','08:00','Sleep','rest','Rest well. The kitchen is closed.','Good night Asmae. Time to sleep.')]}
+const kitchen=(t)=>B('21:00','22:30',t||'Light work, kitchen closed','work','The kitchen is closed for today. Water only.','Hey Asmae, the kitchen is closed for today.');
+function classDay(c1,c2){return[...morning(),
+ B('08:30','12:00','CEO work and marketing','work','Marketing, decisions, the big things. Phone face down.','Hey Asmae, time for CEO work and marketing.'),
+ B('12:00','13:00','Class prep','work','Prepare today\'s lessons.','Hey Asmae, time to prepare for class.'),
+ B('13:00','14:00',c1,'class','Teaching. Fully present.','Hey Asmae, time for your '+c1+'.',{lock:true}),
+ B('14:00','14:15','Break between classes','rest','Water and a stretch.','Hey Asmae, short break between classes.'),
+ B('14:15','15:15',c2,'class','Teaching. Fully present.','Hey Asmae, time for your '+c2+'.',{lock:true}),
+ ...afternoon(),...night([
+ B('19:00','21:00','Student messages and light work','work','Messages, leads, student support. Light work only.','Hey Asmae, time for student messages and light work.'),kitchen()])]}
+function ytDay(fri){return[...morning(),
+ B('08:30','15:15','YouTube','work','Scripts, the ElevenLabs core lesson, filming the intro, outro and checkpoints.','Hey Asmae, time for YouTube.'),
+ ...afternoon(),...night([
+ B('19:00','21:00','Student messages and light work','work','Messages, leads, student support. Light work only.','Hey Asmae, time for student messages and light work.'),
+ ...(fri?[B('21:00','21:20','Friday review','work','Your weekly review with Claude. The kitchen is closed for today.','Hey Asmae, the kitchen is closed for today. Time for your Friday review.'),
+   B('21:20','22:30','Light work, kitchen closed','work','The kitchen is closed for today. Water only.','Hey Asmae, back to light work.')]:[kitchen()])])]}
+function sunDay(){return[...morning(),
+ B('08:30','15:15','Day off','rest','Rest and family. No work today.','Hey Asmae, it is your day off. Enjoy it.'),
+ ...afternoon(),...night([
+ B('19:00','21:00','Family evening','family','Still your day off.','Hey Asmae, enjoy your evening.'),kitchen('Evening, kitchen closed')])]}
+function defaults(){
+ const C=(k,t)=>({id:uid(),k,t});
+ return{v:1,savedAt:0,
+ settings:{voice:true,voiceName:'',rate:1,wake:true,quran:'night',slideIdle:2,slideSecs:8,
+  prayerAdj:{fajr:0,dhuhr:5,asr:0,maghrib:5,isha:0},prayerDur:{fajr:15,dhuhr:15,asr:15,maghrib:15,isha:15},adhkarDur:10,quranDur:15,
+  food:{breakfast:'08:00',mealStart:'16:00',mealEnd:'17:00',kitchen:'21:00'}},
+ days:{mon:ytDay(),tue:classDay('Level 1 class','Foundations One class'),wed:ytDay(),thu:classDay('Foundations One class','Majlis class'),
+  fri:ytDay(true),sat:classDay('Level 1 class','Majlis class'),sun:sunDay()},
+ commitments:[
+  C('away','Sugar in my latte. Sweetener is fine.'),
+  C('away','Croissants stuffed with sugar, almonds or sweets. Only a simple, plain one.'),
+  C('away','Eating until I am full and can\'t move.'),
+  C('away','Eating after 9 PM. No more going to the kitchen at 1 or 2 AM.'),
+  C('away','Bread at night or with my main meal.'),
+  C('away','Obsessing over the scale.'),
+  C('away','Picking up my phone for one thing and ending up on shorts and Instagram.'),
+  C('commit','My latte with regular milk and no sugar, and one plain croissant or piece of bread. Skipping it is even better.'),
+  C('commit','Nothing else until my main meal at 4 to 5 PM.'),
+  C('commit','My main meal is high protein and low carb, and I stop before I am full.'),
+  C('commit','Lots of water all day. An apple or a fruit is fine.'),
+  C('commit','The kitchen closes at 9 PM.'),
+  C('commit','I eat fewer times a day. I control my appetite.'),
+  C('commit','My meals: beef or chicken émincé with sautéed veggies, soup, Lebanese food, or a raw salad with toum.'),
+  C('commit','Slow and steady. I lose weight slowly, without guilt.'),
+  C('commit','My five prayers, on time.'),
+  C('commit','Quran every day.'),
+  C('commit','Morning and evening adhkar, and dhikr through the day.'),
+  C('commit','A 30-minute walk every day.'),
+  C('remember','My happiest days are the days I keep my prayers, my Quran and my adhkar.')]}}
+
+/* ---------- state ---------- */
+const LS='asmae-dayplan-v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+function normalize(o){const d=defaults();if(!o||o.v!==1||!o.days||!o.settings)return d;
+ o.settings=Object.assign({},d.settings,o.settings);
+ for(const k of ['prayerAdj','prayerDur','food'])o.settings[k]=Object.assign({},d.settings[k],o.settings[k]||{});
+ for(const k of DAYS)if(!Array.isArray(o.days[k]))o.days[k]=d.days[k];
+ if(!Array.isArray(o.commitments))o.commitments=d.commitments;return o}
+function loadLocal(){try{const j=localStorage.getItem(LS);if(j)return normalize(JSON.parse(j))}catch(e){}return null}
+let S=loadLocal()||defaults();
+let DB=null;
+function persist(){S.savedAt=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ if(DB){try{DB.doc('plan/main').set({json:JSON.stringify(S),savedAt:S.savedAt}).catch(()=>toast('Saved on this phone only'))}catch(e){}}}
+(async()=>{try{if(!window.claude||typeof window.claude.use!=='function')return;const db=await window.claude.use('db');if(!db)return;DB=db;
+ const r=await Promise.race([db.doc('plan/main').get(),new Promise(res=>setTimeout(()=>res(null),10000))]);
+ const d=r&&typeof r.data==='function'?r.data():r;
+ if(d&&typeof d.json==='string'&&(d.savedAt||0)>(S.savedAt||0)){S=normalize(JSON.parse(d.json));try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}lastKey='';refresh(true)}
+ else if(!d&&S.savedAt)persist()}catch(e){}})();
+
+/* ---------- time helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toM=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?(+m[1])*60+(+m[2]):NaN};
+const at=(d,min)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,min);
+const dayStart=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+function fmt(min){min=((Math.round(min)%1440)+1440)%1440;let h=Math.floor(min/60),m=min%60;const ap=h<12?'AM':'PM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
+const fmtD=d=>fmt(d.getHours()*60+d.getMinutes());
+function dur(ms){const m=Math.max(0,Math.round(ms/60000));if(m<1)return'less than a minute';const h=Math.floor(m/60),r=m%60;return h?(h+' h'+(r?' '+r+' min':'')):r+' min'}
+const lc=t=>t&&t[1]&&t[1]===t[1].toLowerCase()?t[0].toLowerCase()+t.slice(1):t;
+
+function prayerMins(d){const t=PT(d.getFullYear(),d.getMonth()+1,d.getDate());const base=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());const mid=dayStart(d).getTime();
+ const o={};for(const k in t){const adj=(S.settings.prayerAdj[k]||0);o[k]=Math.round((base+t[k]*3600e3-mid)/60000)+adj}o.sunrise-=3;return o}
+
+/* ---------- build one day's segments (minutes from midnight) ---------- */
+function resolve(b){let t=b.t,v=b.v,n=b.n,ar='',tr='';
+ if(b.q){if(S.settings.quran==='night'){ar='الْقُرْآنُ';tr='al-Qurʾan'}else{t='Wind down';n='Phone away. Get ready for sleep.';v='Hey Asmae, time to wind down. Phone away.'}}
+ return{t:t||'Untitled',v:v||('Hey Asmae, time for '+lc(t||'the next thing')+'.'),n,ar,tr,k:b.k||'work',lock:!!b.lock}}
+function buildDay(d){const key=DAYS[d.getDay()];let base=[];
+ for(const raw of (S.days[key]||[])){const s=toM(raw.s),e=toM(raw.e);if(isNaN(s)||isNaN(e)||s===e)continue;const r=resolve(raw);
+  if(e>s)base.push({...r,s,e});else{base.push({...r,s,e:1440});if(e>0)base.push({...r,s:0,e})}}
+ base.sort((a,b)=>a.s-b.s);
+ for(let i=0;i<base.length-1;i++)if(base[i].e>base[i+1].s)base[i].e=base[i+1].s;
+ base=base.filter(b=>b.e>b.s);
+ const filled=[];let c=0;for(const b of base){if(b.s>c)filled.push({t:'Free time',k:'rest',n:'',v:'Hey Asmae, free time.',ar:'',tr:'',s:c,e:b.s});filled.push(b);c=Math.max(c,b.e)}
+ if(c<1440)filled.push({t:'Free time',k:'rest',n:'',v:'Hey Asmae, free time.',ar:'',tr:'',s:c,e:1440});
+ base=filled;
+ const pm=prayerMins(d),st=S.settings;let ov=[];
+ for(const p of PRAYERS){let t=pm[p.id],moved=true,guard=0;
+  while(moved&&guard++<10){moved=false;for(const b of base)if(b.lock&&t>=b.s&&t<b.e){t=b.e;moved=true}}
+  const len=+st.prayerDur[p.id]||15;
+  ov.push({t:p.en,ar:p.ar,tr:p.en,k:'prayer',prayer:p.id,n:t!==pm[p.id]?'Prayer time began at '+fmt(pm[p.id])+'.':'Pray on time.',v:'Hey Asmae, time for '+p.en+'.',s:t,e:t+len});
+  let x=t+len;
+  if(p.id==='fajr'){const a=+st.adhkarDur||10;ov.push({t:'Morning adhkar',ar:'أَذْكَارُ الصَّبَاحِ',tr:'Adhkar as-sabah',k:'spirit',n:'Your morning remembrance.',v:'Hey Asmae, time for your morning adhkar.',s:x,e:x+a});x+=a;
+   if(st.quran==='morning'){const q=+st.quranDur||15;ov.push({t:'Quran',ar:'الْقُرْآنُ',tr:'al-Qurʾan',k:'spirit',n:'Your daily Quran.',v:'Hey Asmae, time for your Quran.',s:x,e:x+q})}}
+  if(p.id==='maghrib'){const a=+st.adhkarDur||10;ov.push({t:'Evening adhkar',ar:'أَذْكَارُ الْمَسَاءِ',tr:'Adhkar al-masaʾ',k:'spirit',n:'Your evening remembrance.',v:'Hey Asmae, time for your evening adhkar.',s:x,e:x+a})}}
+ ov.sort((a,b)=>a.s-b.s);for(let i=0;i<ov.length-1;i++)if(ov[i].e>ov[i+1].s)ov[i].e=ov[i+1].s;
+ ov=ov.filter(o=>o.e>o.s&&o.s<1440).map(o=>({...o,e:Math.min(o.e,1440)}));
+ let segs=[];
+ for(const b of base){let pieces=[[b.s,b.e]];for(const o of ov)pieces=pieces.flatMap(([s,e])=>o.e<=s||o.s>=e?[[s,e]]:[[s,o.s],[o.e,e]].filter(([a,z])=>z>a));
+  pieces.forEach(([s,e])=>segs.push({...b,s,e,cut:s!==b.s||e!==b.e,resumed:s!==b.s}))}
+ segs=segs.concat(ov).sort((a,b)=>a.s-b.s);
+ const out=[];for(const g of segs){if(g.cut&&g.e-g.s<5&&out.length){out[out.length-1].e=g.e;continue}out.push(g)}
+ return out}
+function timeline(now){const out=[];
+ for(const o of [-1,0,1]){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+o);for(const g of buildDay(d))out.push({...g,a:at(d,g.s),b:at(d,g.e)})}
+ const m=[];for(const g of out){const p=m[m.length-1];if(p&&p.b.getTime()===g.a.getTime()&&p.t===g.t&&p.k===g.k&&!g.prayer)p.b=g.b;else m.push(g)}return m}
+function nextPrayer(now){for(const o of [0,1]){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+o);const pm=prayerMins(d);
+ for(const p of PRAYERS){const t=at(d,pm[p.id]);if(t>now)return{...p,t}}}return null}
+function foodLine(m){const f=S.settings.food,b=toM(f.breakfast),ms=toM(f.mealStart),me=toM(f.mealEnd),k=toM(f.kitchen);
+ if(m<b)return['Kitchen closed','The kitchen opens at '+fmt(b)+', for your latte. Water only until then.'];
+ if(m<b+60)return['Morning','Latte with no sugar. One plain croissant, or skip it.'];
+ if(m<ms)return['Until '+fmt(ms),'Nothing to eat until your main meal at '+fmt(ms)+'. Water, or an apple.'];
+ if(m<me)return['Main meal','Protein and veggies, low carb. Stop before you are full.'];
+ if(m<k)return['Done eating','Water, or a fruit if you need it. The kitchen closes at '+fmt(k)+'.'];
+ return['Kitchen closed','The kitchen is closed for today. Water only.']}
+
+/* ---------- voice ---------- */
+let started=false,lastKey='',wl=null;
+function pickVoice(){if(!('speechSynthesis' in window))return null;const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
+ if(S.settings.voiceName){const v=vs.find(v=>v.name===S.settings.voiceName);if(v)return v}
+ for(const n of ['Samantha','Ava','Allison','Susan','Zoe','Nicky','Google US English']){const v=vs.find(v=>v.name.indexOf(n)===0);if(v)return v}return vs[0]||null}
+function speak(text,force){if(!text||!('speechSynthesis' in window))return;if(!force&&(!S.settings.voice||!started))return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const v=pickVoice();if(v)u.voice=v;u.rate=+S.settings.rate||1;speechSynthesis.speak(u)}catch(e){}}
+async function keepAwake(){if(!S.settings.wake||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function voiceBtn(){const on=S.settings.voice&&started;$('#voiceBtn').innerHTML=(on?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>Voice on':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>Voice off')}
+
+/* ---------- rendering ---------- */
+let TL=[],CUR=null,NXT=null,dhikrI=Math.floor(Math.random()*DHIKR.length),viewDay=null,lastSkyMin=-1;
+function drawSky(now){const svg=$('#sky'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const pm=prayerMins(now),m=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+ const ph=m<pm.fajr||m>=pm.isha+20?'night':m<pm.sunrise+40?'dawn':m<pm.maghrib-50?'day':'dusk';
+ const G={night:['#0b2531','#17404b'],dawn:['#9cc4d2','#f2c9aa'],day:['#a9d8e4','#eaf6f3'],dusk:['#6f8fb3','#f0aa8a']}[ph];
+ const pad=Math.max(18,W*.05),hz=H*.76,amp=H*.6,t0=pm.fajr,t1=pm.isha;
+ const X=t=>pad+(t-t0)/(t1-t0)*(W-2*pad);
+ const Y=t=>{if(t>=pm.sunrise&&t<=pm.maghrib)return hz-amp*Math.sin(Math.PI*(t-pm.sunrise)/(pm.maghrib-pm.sunrise));const q=t<pm.sunrise?(pm.sunrise-t)/(pm.sunrise-t0):(t-pm.maghrib)/(t1-pm.maghrib);return hz+(H-hz)*.45*Math.sin(Math.min(1,q)*Math.PI/2)};
+ let path='';for(let i=0;i<=80;i++){const t=t0+(t1-t0)*i/80;path+=(i?'L':'M')+X(t).toFixed(1)+' '+Y(t).toFixed(1)}
+ const np=nextPrayer(now);let dots='';
+ for(const p of PRAYERS){const t=pm[p.id],isN=np&&np.id===p.id&&dayStart(np.t).getTime()===dayStart(now).getTime();
+  dots+=`<circle cx="${X(t).toFixed(1)}" cy="${Y(t).toFixed(1)}" r="${isN?6:4.5}" fill="${isN?'#ef8f73':'#ffffff'}" stroke="#0f4d40" stroke-width="2"/>`}
+ let body='';
+ if(m>=t0&&m<=t1){const sx=X(m),sy=Y(m),up=m>=pm.sunrise&&m<=pm.maghrib;
+  body=`<circle cx="${sx}" cy="${sy}" r="${Math.max(26,H*.16)}" fill="url(#glow)"/><circle cx="${sx}" cy="${sy}" r="${Math.max(10,H*.055)}" fill="${up?'#f7c873':'#f3a37f'}" stroke="#fff" stroke-width="2"/>`}
+ else{const mx=m>t1?W-pad-18:pad+18,my=H*.24,r=Math.max(12,H*.06);body=`<circle cx="${mx}" cy="${my}" r="${r}" fill="#eef3ef"/><circle cx="${mx+r*.45}" cy="${my-r*.25}" r="${r*.9}" fill="${G[0]}"/>`}
+ let stars='';if(ph==='night'){for(let i=0;i<26;i++){const sx=(i*61.7)%W,sy=(i*37.3)%(hz*.7);stars+=`<circle cx="${sx.toFixed(1)}" cy="${(sy+6).toFixed(1)}" r="${i%3?0.9:1.4}" fill="#fff" opacity=".7"/>`}}
+ // Salé skyline
+ const g='#0f4d40',u=W/100,hh=H/100;let city='';const hs=[[0,9,6],[9,7,10],[16,10,7],[26,6,12],[32,9,8],[41,8,11],[49,7,6],[56,9,9],[76,8,12],[84,7,7],[91,9,10]];
+ for(const [x,w,h] of hs)city+=`<rect x="${(x*u).toFixed(1)}" y="${(hz-h*hh).toFixed(1)}" width="${(w*u+1).toFixed(1)}" height="${(h*hh+1).toFixed(1)}" fill="${g}"/>`;
+ const mx=66*u,mw=5.5*u;city+=`<rect x="${mx}" y="${hz-34*hh}" width="${mw}" height="${34*hh}" fill="${g}"/><rect x="${mx-1.2*u}" y="${hz-36*hh}" width="${mw+2.4*u}" height="${2.6*hh}" fill="${g}"/><rect x="${mx+mw*.28}" y="${hz-42*hh}" width="${mw*.44}" height="${6.5*hh}" fill="${g}"/><rect x="${mx+mw*.45}" y="${hz-47*hh}" width="${mw*.1}" height="${5*hh}" fill="${g}"/>`;
+ city+=`<path d="M${62*u} ${hz-12*hh} h${3*u} v${12*hh} h-${3*u}z" fill="${g}"/><path d="M${71*u} ${hz-10*hh} q${2.5*u} -${9*hh} ${5*u} 0 v${10*hh} h-${5*u}z" fill="${g}"/>`;
+ svg.innerHTML=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${G[0]}"/><stop offset="1" stop-color="${G[1]}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff3c9" stop-opacity=".85"/><stop offset="1" stop-color="#fff3c9" stop-opacity="0"/></radialGradient></defs>
+ <rect width="${W}" height="${H}" fill="url(#sk)"/>${stars}<path d="${path}" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${body}${city}<rect x="0" y="${hz}" width="${W}" height="${H-hz}" fill="${g}"/><path d="${path}" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${dots}`}
+function renderPrayers(now){const pm=prayerMins(now),m=now.getHours()*60+now.getMinutes(),np=nextPrayer(now);
+ $('#prayers').innerHTML=PRAYERS.map(p=>{const isN=np&&np.id===p.id&&dayStart(np.t).getTime()===dayStart(now).getTime();
+  return`<div class="pr ${isN?'isnext':m>=pm[p.id]?'done':''}"><span class="ar">${p.ar}</span><b>${p.en}</b><span>${fmt(pm[p.id])}</span></div>`}).join('');
+ $('#nextPrayer').textContent=np?`Next prayer: ${np.en} at ${fmtD(np.t)}, in ${dur(np.t-now)}`:''}
+function renderNow(now){const c=CUR,n=NXT;if(!c)return;
+ const total=c.b-c.a,pct=Math.min(100,Math.max(0,(now-c.a)/total*100));
+ $('#now').innerHTML=`<div class="lbl"><span>Now · ${esc(c.k==='prayer'?'Prayer':KINDS[c.k]||'')}</span><span>${fmtD(c.a)} to ${fmtD(c.b)}</span></div>
+ <h2>${esc(c.resumed?'Back to '+lc(c.t):c.t)}</h2>${c.ar?`<p class="ar">${esc(c.ar)}</p>${c.tr&&c.tr!==c.t?`<p class="tr">${esc(c.tr)}</p>`:''}`:''}${c.n?`<p class="note">${esc(c.n)}</p>`:''}
+ <div class="left"><strong>${dur(c.b-now)} left</strong><span>until ${fmtD(c.b)}</span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+ $('#next').innerHTML=n?`<div><div class="k">Next</div><h3>${esc(n.resumed?'Back to '+lc(n.t):n.t)}</h3></div><div class="t"><b>${fmtD(n.a)}</b><span>in ${dur(n.a-now)}</span></div>`:'';
+ const f=foodLine(now.getHours()*60+now.getMinutes());$('#food').innerHTML=`<span class="tag">${esc(f[0])}</span><p>${esc(f[1])}</p>`;
+ $('#slNow').innerHTML=`<span>Now: ${esc(c.t)}</span><b>${dur(c.b-now)} left</b>`}
+function renderDhikr(){const d=DHIKR[dhikrI%DHIKR.length];$('#dhikr').innerHTML=`<span class="ar">${d[0]}</span><span class="tr">${d[1]}</span><span class="mn">${d[2]}</span>`}
+function renderDay(scroll){const now=new Date();const key=viewDay||DAYS[now.getDay()];
+ $('#dayChips').innerHTML=ORDER.map(k=>`<button type="button" data-day="${k}" aria-pressed="${k===key}">${DAYNAME[k].slice(0,3)}</button>`).join('');
+ const off=(DAYS.indexOf(key)-now.getDay()+7)%7;const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+off);const isToday=off===0;
+ const segs=buildDay(d);const m=now.getHours()*60+now.getMinutes();
+ $('#dayList').innerHTML=segs.map(g=>{const cls=[g.prayer?'pray':'',isToday&&g.e<=m?'past':'',isToday&&g.s<=m&&m<g.e?'cur':''].join(' ');const t=fmt(g.s).split(' ');
+  return`<li class="${cls}"><div class="tm">${t[0]} <small>${t[1]}</small></div><div><div class="ti">${esc(g.resumed?'Back to '+lc(g.t):g.t)}</div>${g.ar?`<span class="ar">${esc(g.ar)}</span>${g.tr&&g.tr!==g.t?`<span class="trn">${esc(g.tr)}</span>`:''}`:''}${g.n&&!g.resumed?`<div class="nt">${esc(g.n)}</div>`:''}</div></li>`}).join('');
+ if(isToday&&scroll){const cur=$('#dayList li.cur');if(cur&&!$('#view-day').hidden)cur.scrollIntoView({block:'center'})}}
+function header(now){const k=DAYS[now.getDay()];$('#date').textContent=DAYNAME[k]+' '+now.getDate()+' '+now.toLocaleString('en-US',{month:'long'});
+ $('#daytype').textContent=k==='sun'?'Day off':['tue','thu','sat'].includes(k)?'Class day':'YouTube day'}
+function refresh(force){const now=new Date();TL=timeline(now);const i=TL.findIndex(g=>g.a<=now&&now<g.b);CUR=TL[i];NXT=TL[i+1];
+ const key=CUR?CUR.a.getTime()+'|'+CUR.t:'';
+ if(key!==lastKey){if(lastKey&&CUR)speak(CUR.resumed?'Hey Asmae, back to '+lc(CUR.t)+'.':CUR.v);lastKey=key;force=true}
+ const mm=now.getHours()*60+now.getMinutes();
+ if(force||mm!==lastSkyMin){lastSkyMin=mm;header(now);drawSky(now);renderPrayers(now);renderDay()}
+ renderNow(now);voiceBtn()}
+
+/* ---------- slideshow ---------- */
+let slTimer=null,slIdx=0,lastTouch=Date.now();
+function slideItems(){const c=S.commitments.filter(x=>x.t&&x.t.trim());return c.length?c:[{k:'remember',t:'Add your goals and commitments in Settings.'}]}
+function openSlides(){const it=slideItems();slIdx=Math.floor(Math.random()*it.length);
+ $('#track').innerHTML=it.map(x=>`<div class="slide"><div class="kind">${esc(CKINDS[x.k]||'')}</div><p>${esc(x.t)}</p></div>`).join('');
+ $('#dots').innerHTML=it.length<=30?it.map(()=>'<i></i>').join(''):'';
+ $('#slides').hidden=false;requestAnimationFrame(()=>goSlide(slIdx,true));clearInterval(slTimer);slTimer=setInterval(()=>goSlide(slIdx+1),Math.max(3,+S.settings.slideSecs||8)*1000);setTab('slides')}
+function goSlide(i,instant){const tr=$('#track'),n=tr.children.length;if(!n)return;slIdx=(i+n)%n;tr.scrollTo({left:slIdx*tr.clientWidth,behavior:instant?'auto':'smooth'});
+ [...$('#dots').children].forEach((d,k)=>d.classList.toggle('on',k===slIdx))}
+function closeSlides(){$('#slides').hidden=true;clearInterval(slTimer);lastTouch=Date.now();setTab(curTab==='slides'?'today':curTab)}
+$('#track').addEventListener('scroll',()=>{const tr=$('#track');const i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth));if(i!==slIdx){slIdx=i;[...$('#dots').children].forEach((d,k)=>d.classList.toggle('on',k===slIdx))}},{passive:true});
+$('#track').addEventListener('click',e=>{const r=$('#track').getBoundingClientRect();goSlide(slIdx+(e.clientX<r.left+r.width/3?-1:1));restartSl()});
+const restartSl=()=>{clearInterval(slTimer);slTimer=setInterval(()=>goSlide(slIdx+1),Math.max(3,+S.settings.slideSecs||8)*1000)};
+$('#slPrev').onclick=()=>{goSlide(slIdx-1);restartSl()};$('#slNext').onclick=()=>{goSlide(slIdx+1);restartSl()};$('#slClose').onclick=closeSlides;
+
+/* ---------- tabs ---------- */
+let curTab='today';
+function setTab(t){if(t!=='slides')curTab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===t)));
+ const wide=matchMedia('(min-width:900px)').matches;
+ $('#view-today').hidden=!wide&&t==='day';$('#view-day').hidden=t!=='day';if(t==='day'){viewDay=null;renderDay(true)}}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.tab;
+ if(t==='watch'){location.href='watch.html';return}if(t==='slides')openSlides();else if(t==='settings')openSettings();else setTab(t);window.scrollTo(0,0)});
+$('#dayChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;viewDay=b.dataset.day;renderDay()});
+$('#dhikr').onclick=()=>{dhikrI++;renderDhikr()};
+$('#voiceBtn').onclick=()=>{if(!started){started=true;$('#start').hidden=true}S.settings.voice=!S.settings.voice;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ voiceBtn();if(S.settings.voice&&CUR)speak('Voice is on. '+(CUR.resumed?'Back to '+lc(CUR.t)+'.':CUR.v),true);else if('speechSynthesis' in window)speechSynthesis.cancel()};
+
+/* ---------- start ---------- */
+function begin(voice){started=true;$('#start').hidden=true;if(!voice)S.settings.voice=false;else S.settings.voice=true;
+ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}keepAwake();lastTouch=Date.now();refresh(true);
+ if(voice&&CUR)speak(CUR.resumed?'Hey Asmae, back to '+lc(CUR.t)+'.':CUR.v,true)}
+$('#startBtn').onclick=()=>begin(true);$('#startSilent').onclick=()=>begin(false);
+
+/* ---------- settings ---------- */
+let D=null,setDay=null,resetArmed=false;
+function openSettings(){D=clone(S);setDay=setDay||DAYS[new Date().getDay()];resetArmed=false;renderSettings();$('#settings').hidden=false;$('#settings').scrollTop=0;
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab==='settings')))}
+function closeSettings(){$('#settings').hidden=true;D=null;setTab(curTab)}
+function voiceOptions(){if(!('speechSynthesis' in window))return'<option value="">Voice not available here</option>';const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
+ return`<option value="">Best American voice</option>`+vs.map(v=>`<option value="${esc(v.name)}" ${v.name===D.settings.voiceName?'selected':''}>${esc(v.name)}</option>`).join('')}
+function renderSettings(){const s=D.settings,pm=prayerMins(new Date()),today=DAYS[new Date().getDay()];
+ const blocks=(D.days[setDay]||[]).map((b,i)=>`<details class="blk"><summary><b>${esc(b.s)}–${esc(b.e)}</b><span>${esc(b.t)}</span></summary><div class="blkbody">
+  <div class="two"><label>Start <input type="time" data-b="${i}" data-f="s" value="${esc(b.s)}"></label><label>End <input type="time" data-b="${i}" data-f="e" value="${esc(b.e)}"></label>
+  <label class="two"><input type="checkbox" data-b="${i}" data-f="lock" ${b.lock?'checked':''}> Fixed (prayer waits until it ends)</label></div>
+  <label>Name <input type="text" data-b="${i}" data-f="t" value="${esc(b.t)}"></label>
+  <label>Note on screen <textarea data-b="${i}" data-f="n">${esc(b.n)}</textarea></label>
+  <label>What the voice says <input type="text" data-b="${i}" data-f="v" value="${esc(b.v)}" placeholder="Hey Asmae, time for ..."></label>
+  <div class="two"><label style="flex:1">Type <select data-b="${i}" data-f="k">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${b.k===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <button type="button" class="btn warn" data-del="${i}">Delete</button></div></div></details>`).join('');
+ const cms=D.commitments.map((c,i)=>`<div class="cm"><select data-c="${i}" data-f="k">${Object.entries(CKINDS).map(([k,l])=>`<option value="${k}" ${c.k===k?'selected':''}>${l}</option>`).join('')}</select>
+  <textarea data-c="${i}" data-f="t">${esc(c.t)}</textarea><button type="button" class="btn warn" data-cdel="${i}" aria-label="Delete">Delete</button></div>`).join('');
+ $('#setBody').innerHTML=`
+ <h3>Voice</h3>
+ <div class="row"><label for="sVoice">Speak at every change</label><input type="checkbox" id="sVoice" data-s="voice" ${s.voice?'checked':''}></div>
+ <div class="row"><label for="sVoiceName">Voice</label><select id="sVoiceName" data-s="voiceName" style="max-width:60%">${voiceOptions()}</select></div>
+ <div class="row"><label for="sRate">Speed</label><select id="sRate" data-s="rate" style="max-width:40%">${[[.85,'Slower'],[1,'Normal'],[1.1,'A bit faster']].map(([v,l])=>`<option value="${v}" ${+s.rate===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div class="row"><span>Hear it</span><button type="button" class="btn" id="testVoice">Test the voice</button></div>
+ <p class="hint">The voice speaks while the app is open on your screen.</p>
+ <h3>Screen</h3>
+ <div class="row"><label for="sWake">Keep the screen on</label><input type="checkbox" id="sWake" data-s="wake" ${s.wake?'checked':''}></div>
+ <div class="row"><label for="sIdle">Show my reminders when I leave it alone</label><select id="sIdle" data-s="slideIdle" style="max-width:45%">${[[0,'Never'],[1,'After 1 min'],[2,'After 2 min'],[5,'After 5 min'],[10,'After 10 min']].map(([v,l])=>`<option value="${v}" ${+s.slideIdle===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div class="row"><label for="sSecs">Seconds per reminder</label><input type="number" id="sSecs" min="3" max="60" data-s="slideSecs" value="${esc(s.slideSecs)}"></div>
+ <h3>Prayer, Quran and adhkar</h3>
+ <p class="hint">Times for Salé, calculated on the phone each day the way the ministry does (Fajr 19°, Isha 17°). If a time is off from your mosque, adjust it here in minutes.</p>
+ <table class="ptab"><thead><tr><th>Prayer</th><th>Today</th><th>Adjust</th><th>Minutes</th></tr></thead><tbody>
+ ${PRAYERS.map(p=>`<tr><td class="n">${p.en} <span class="ar">${p.ar}</span></td><td class="n">${fmt(pm[p.id])}</td><td><input type="number" data-pa="${p.id}" value="${esc(s.prayerAdj[p.id])}" aria-label="${p.en} adjust minutes"></td><td><input type="number" min="5" max="60" data-pd="${p.id}" value="${esc(s.prayerDur[p.id])}" aria-label="${p.en} length in minutes"></td></tr>`).join('')}
+ </tbody></table>
+ <div class="row"><label for="sQuran">Quran</label><select id="sQuran" data-s="quran" style="max-width:55%"><option value="night" ${s.quran==='night'?'selected':''}>Before sleep</option><option value="morning" ${s.quran==='morning'?'selected':''}>In the morning, after Fajr</option></select></div>
+ <div class="row"><label for="sAdh">Minutes for adhkar</label><input type="number" id="sAdh" min="5" max="60" data-s="adhkarDur" value="${esc(s.adhkarDur)}"></div>
+ <h3>Food plan</h3>
+ <p class="hint">These times drive the food line on the main screen.</p>
+ <div class="row"><label>Morning latte</label><input type="time" data-fd="breakfast" value="${esc(s.food.breakfast)}"></div>
+ <div class="row"><label>Main meal starts</label><input type="time" data-fd="mealStart" value="${esc(s.food.mealStart)}"></div>
+ <div class="row"><label>Main meal ends</label><input type="time" data-fd="mealEnd" value="${esc(s.food.mealEnd)}"></div>
+ <div class="row"><label>Kitchen closes</label><input type="time" data-fd="kitchen" value="${esc(s.food.kitchen)}"></div>
+ <h3>My week</h3>
+ <p class="hint">Prayers are added on their own and the rest of the day flows around them.</p>
+ <div class="daychips" id="setChips">${ORDER.map(k=>`<button type="button" data-sday="${k}" aria-pressed="${k===setDay}">${DAYNAME[k].slice(0,3)}</button>`).join('')}</div>
+ ${blocks||'<p class="hint">No blocks on this day yet.</p>'}
+ <div class="two" style="margin-top:6px"><button type="button" class="btn" id="addBlock">Add a block</button></div>
+ <p class="hint" style="margin-top:14px">Copy ${DAYNAME[setDay]}'s plan to:</p>
+ <div class="daychips" id="copyChips">${ORDER.filter(k=>k!==setDay).map(k=>`<button type="button" data-copy="${k}">${DAYNAME[k].slice(0,3)}</button>`).join('')}</div>
+ <h3>My reminders</h3>
+ <p class="hint">Goals, commitments and things to stay away from. They play in the Reminders slideshow.</p>
+ ${cms}
+ <div class="two" style="margin-top:10px"><button type="button" class="btn" data-cadd="goal">Add a goal</button><button type="button" class="btn" data-cadd="commit">Add a commitment</button><button type="button" class="btn" data-cadd="away">Add something to stay away from</button></div>
+ <h3>Backup</h3>
+ <p class="hint">Copy your whole plan as text and keep it somewhere safe. Paste it back here to restore it.</p>
+ <div class="two"><button type="button" class="btn" id="copyPlan">Copy my plan</button></div>
+ <textarea id="restoreBox" placeholder="Paste a copied plan here" style="margin-top:8px"></textarea>
+ <div class="two" style="margin-top:8px"><button type="button" class="btn" id="restoreBtn">Restore from pasted plan</button><button type="button" class="btn warn" id="resetBtn">${resetArmed?'Tap again to reset everything':'Reset to my original plan'}</button></div>
+ ${window.self===window.top&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone?'<h3>Put it on your home screen</h3><p class="hint">In Safari, tap Share, then Add to Home Screen. It opens full screen like an app.</p>':''}`}
+function onSet(e){const t=e.target;if(!D)return;const val=t.type==='checkbox'?t.checked:t.value;
+ if(t.dataset.s){const k=t.dataset.s;D.settings[k]=['rate','slideIdle','slideSecs','adhkarDur'].includes(k)?+val:val}
+ else if(t.dataset.pa)D.settings.prayerAdj[t.dataset.pa]=+val||0;
+ else if(t.dataset.pd)D.settings.prayerDur[t.dataset.pd]=Math.max(5,+val||15);
+ else if(t.dataset.fd)D.settings.food[t.dataset.fd]=val;
+ else if(t.dataset.b!=null){const b=D.days[setDay][+t.dataset.b];b[t.dataset.f]=val;
+  if(['s','e','t'].includes(t.dataset.f)){const sm=t.closest('details').querySelector('summary');sm.innerHTML=`<b>${esc(b.s)}–${esc(b.e)}</b><span>${esc(b.t)}</span>`}}
+ else if(t.dataset.c!=null)D.commitments[+t.dataset.c][t.dataset.f]=val}
+$('#setBody').addEventListener('input',onSet);$('#setBody').addEventListener('change',onSet);
+$('#setBody').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!D)return;
+ if(t.dataset.sday){setDay=t.dataset.sday;renderSettings();return}
+ if(t.dataset.copy){D.days[t.dataset.copy]=clone(D.days[setDay]).map(b=>({...b,id:uid()}));toast('Copied to '+DAYNAME[t.dataset.copy]);return}
+ if(t.dataset.del!=null){D.days[setDay].splice(+t.dataset.del,1);renderSettings();return}
+ if(t.dataset.cdel!=null){D.commitments.splice(+t.dataset.cdel,1);renderSettings();return}
+ if(t.dataset.cadd){D.commitments.push({id:uid(),k:t.dataset.cadd,t:''});renderSettings();const all=document.querySelectorAll('#setBody .cm textarea');const last=all[all.length-1];if(last)last.focus();return}
+ if(t.id==='addBlock'){D.days[setDay].push(B('12:00','13:00','New block','work','',''));renderSettings();const all=document.querySelectorAll('#setBody details.blk');const last=all[all.length-1];if(last){last.open=true;last.scrollIntoView({block:'center'})}return}
+ if(t.id==='testVoice'){const keep=S.settings;S.settings=D.settings;speak('Hey Asmae, time for Dhuhr.',true);S.settings=keep;return}
+ if(t.id==='copyPlan'){const txt=JSON.stringify(D);const done=()=>toast('Plan copied');try{navigator.clipboard.writeText(txt).then(done,()=>{fallbackCopy(txt);done()})}catch(err){fallbackCopy(txt);done()}return}
+ if(t.id==='restoreBtn'){try{const o=JSON.parse($('#restoreBox').value);if(!o||o.v!==1)throw 0;D=normalize(o);renderSettings();toast('Plan loaded. Tap Save to keep it.')}catch(err){toast('That text is not a copied plan')}return}
+ if(t.id==='resetBtn'){if(!resetArmed){resetArmed=true;t.textContent='Tap again to reset everything';return}D=defaults();resetArmed=false;renderSettings();toast('Original plan loaded. Tap Save to keep it.');return}});
+function fallbackCopy(txt){const ta=$('#restoreBox');ta.value=txt;ta.select();try{document.execCommand('copy')}catch(e){}}
+$('#setClose').onclick=closeSettings;
+$('#setSave').onclick=()=>{for(const k of DAYS)(D.days[k]||[]).sort((a,b)=>(toM(a.s)||0)-(toM(b.s)||0));D.commitments=D.commitments.filter(c=>c.t&&c.t.trim());
+ S=normalize(D);persist();closeSettings();lastKey='';refresh(true);lastKey=CUR?CUR.a.getTime()+'|'+CUR.t:'';toast('Saved');if(S.settings.wake)keepAwake()};
+let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ---------- loop ---------- */
+['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
+document.addEventListener('keydown',e=>{if($('#slides').hidden)return;if(e.key==='ArrowRight'){goSlide(slIdx+1);restartSl()}else if(e.key==='ArrowLeft'){goSlide(slIdx-1);restartSl()}else if(e.key==='Escape')closeSlides()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(started)keepAwake();refresh(true)}});
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(D&&!$('#settings').hidden){const sel=$('#sVoiceName');if(sel)sel.innerHTML=voiceOptions()}};
+const skyRO=new ResizeObserver(()=>drawSky(new Date()));skyRO.observe($('#skyFig'));
+addEventListener('resize',()=>setTab(curTab));
+setInterval(()=>{refresh(false);const idle=+S.settings.slideIdle;
+ if(started&&idle>0&&$('#slides').hidden&&$('#settings').hidden&&Date.now()-lastTouch>idle*60000)openSlides()},5000);
+setInterval(()=>{dhikrI++;renderDhikr()},60000);
+renderDhikr();refresh(true);lastKey=CUR?CUR.a.getTime()+'|'+CUR.t:'';
+if(window.self===window.top&&location.protocol==='https:'){$('#watchTab').hidden=false;document.querySelector('.tabs').classList.add('hw')}
+if(window.self===window.top&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(window.self===window.top&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){/* home-screen app: still needs one tap to allow the voice */}
+}
+</script>
+</body>
+</html>

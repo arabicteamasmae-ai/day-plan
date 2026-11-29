@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One Video</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f4d40">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, one clear choice, no feed
+   IDEA: a single ticket: one video, chosen for you, then you leave
+   PICTURE: the video itself, large, with nothing around it
+   COLOUR and TYPE: the Day Plan's zellige green and terracotta; Outfit
+   LAYOUT: one column: title, the player or the big button, then the list setting */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0a1714);--ink:light-dark(#10241f,#e7eeea);--muted:light-dark(#55665f,#9db1a9);
+--card:light-dark(#fff,#11241f);--line:light-dark(#dbe3de,#23403a);--green:#0f4d40;--terra:light-dark(#b8472f,#ef8f73);
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:calc(var(--sat) + 14px) max(4vw,14px) calc(var(--sab) + 30px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.top h1{margin:0;font-size:24px}
+a.back{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.hero{background:var(--green);color:#f2f7f4;border-radius:22px;padding:28px 22px;text-align:center}
+.hero h2{font-size:clamp(30px,8vw,42px);line-height:1.08;margin:0 0 8px}
+.hero p{margin:0 auto 20px;max-width:32ch;opacity:.92}
+.big{display:block;width:100%;max-width:340px;margin:0 auto;min-height:58px;border-radius:999px;border:0;background:#f2f7f4;color:var(--green);font-weight:700;font-size:19px}
+.big:disabled{opacity:.6}
+.small{background:none;border:0;color:inherit;opacity:.9;min-height:44px;text-decoration:underline;text-underline-offset:3px;margin-top:8px}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden}
+.stage>div,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
+.cover{position:absolute;inset:0;background:rgba(10,30,25,.92);color:#f2f7f4;display:grid;place-items:center;text-align:center;border:0;width:100%;font-size:20px;font-weight:600;z-index:2}
+.vt{font-size:19px;font-weight:600;margin:12px 2px 4px;line-height:1.3}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
+.card h3{margin:0 0 6px;font-size:18px}
+.hint{color:var(--muted);font-size:14px;margin:4px 0 10px}
+input[type=text]{width:100%;font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:44px}
+.msg{color:var(--terra);font-size:15px;margin:10px 0 0}
+ol{padding-left:1.2em;margin:6px 0 0}ol li{margin:4px 0}
+:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>One video</h1><a class="back" href="index.html">Back to my day</a></div>
+
+  <section class="hero" id="start">
+    <h2>One video, then back to your day</h2>
+    <p id="startText">Chosen at random from your own list. No suggestions, no autoplay.</p>
+    <button class="big" id="pick" type="button">Pick one for me</button>
+    <p class="msg" id="err" hidden style="color:#ffd7ca"></p>
+  </section>
+
+  <section id="watch" hidden>
+    <div class="stage"><div id="player"></div><button class="cover" id="pauseCover" type="button" hidden>Paused. Tap to continue.</button></div>
+    <div class="vt" id="vtitle"></div>
+    <div class="row"><button class="btn" type="button" id="stop">Stop, I'm done</button></div>
+  </section>
+
+  <section class="hero" id="done" hidden>
+    <h2>Done. Back to your day.</h2>
+    <p>You watched your one video.</p>
+    <a class="big" href="index.html" style="display:grid;place-items:center;text-decoration:none">Back to my day</a>
+    <button class="small" type="button" id="another">Watch another one</button>
+  </section>
+
+  <section class="card" id="listCard">
+    <h3>My list</h3>
+    <p class="hint">Paste the link of your YouTube playlist. It must be Unlisted or Public (YouTube doesn't let other apps open Watch Later).</p>
+    <input type="text" id="pl" placeholder="Playlist link" autocomplete="off" inputmode="url">
+    <div class="row"><button class="btn pri" type="button" id="save">Save my list</button></div>
+    <p class="msg" id="plMsg" hidden></p>
+    <details style="margin-top:12px"><summary style="min-height:44px;cursor:pointer">How to make the list</summary>
+      <ol>
+        <li>In the YouTube app, on any video you like, tap <b>Save</b>, then <b>New playlist</b>.</li>
+        <li>Call it something like "One video", and set it to <b>Unlisted</b>.</li>
+        <li>Open the playlist, tap <b>Share</b>, then <b>Copy link</b>, and paste it above.</li>
+        <li>From now on, when you see something good, save it to this list instead of watching it right away.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script>
+{
+const KEY='asmae-onevideo-v1';
+const $=s=>document.querySelector(s);
+let st={pl:'',seen:[],log:{}};
+try{const j=localStorage.getItem(KEY);if(j)st=Object.assign(st,JSON.parse(j))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const today=()=>new Date().toISOString().slice(0,10);
+function parsePl(v){v=(v||'').trim();const m=/[?&]list=([A-Za-z0-9_-]+)/.exec(v);const id=m?m[1]:v;return id==='WL'||id==='LL'||/^[A-Za-z0-9_-]{10,}$/.test(id)?id:''}
+function show(id){for(const s of ['start','watch','done'])$('#'+s).hidden=s!==id;$('#listCard').hidden=id==='watch'}
+function err(t){const e=$('#err');e.textContent=t;e.hidden=!t}
+$('#pl').value=st.pl?'https://www.youtube.com/playlist?list='+st.pl:'';
+function setStartText(){const n=st.log[today()]||0;$('#startText').textContent=!st.pl?'First, add your list below.':n?`You've watched ${n} today. Still want one?`:'Chosen at random from your own list. No suggestions, no autoplay.'}
+setStartText();
+
+$('#save').onclick=()=>{const id=parsePl($('#pl').value),m=$('#plMsg');m.hidden=false;
+ if(!id){m.textContent='That doesn\'t look like a playlist link.';return}
+ if(id==='WL'||id==='LL'){m.textContent='YouTube doesn\'t let other apps open Watch Later or Liked videos. Make a new Unlisted playlist instead.';return}
+ if(id!==st.pl)st.seen=[];st.pl=id;save();m.textContent='Saved.';setStartText()};
+
+/* YouTube player */
+let apiReady=false,waiting=null,player=null,chosen='';
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;if(waiting){const f=waiting;waiting=null;f()}};
+function withApi(f){if(window.YT&&typeof YT.Player==='function')f();else{waiting=f;if(!document.getElementById('ytapi')){const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{err('YouTube didn\'t load. Check your internet and try again.');$('#pick').disabled=false};document.head.appendChild(s)}}}
+function freshPlayerDiv(){const stg=$('.stage');const old=$('#player');if(old)old.remove();const d=document.createElement('div');d.id='player';stg.insertBefore(d,stg.firstChild)}
+function destroy(){try{player&&player.destroy()}catch(e){}player=null;freshPlayerDiv();$('#pauseCover').hidden=true}
+
+function getIds(done){freshPlayerDiv();let p,tries=0,finished=false;
+ const finish=ids=>{if(finished)return;finished=true;try{p.destroy()}catch(e){}freshPlayerDiv();done(ids)};
+ p=new YT.Player('player',{width:'100%',height:'100%',playerVars:{listType:'playlist',list:st.pl,playsinline:1,rel:0},
+  events:{onReady:()=>{const poll=()=>{let ids=null;try{ids=p.getPlaylist()}catch(e){}
+     if(ids&&ids.length)finish(ids);else if(++tries<20)setTimeout(poll,400);else finish(null)};poll()},
+   onError:()=>finish(null)}})}
+
+function play(id){chosen=id;show('watch');$('#vtitle').textContent='';freshPlayerDiv();
+ player=new YT.Player('player',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:1},
+  events:{onReady:e=>{try{$('#vtitle').textContent=e.target.getVideoData().title||''}catch(x){}try{e.target.playVideo()}catch(x){}},
+   onStateChange:e=>{const s=e.data;
+    if(s===YT.PlayerState.PAUSED)$('#pauseCover').hidden=false;
+    if(s===YT.PlayerState.PLAYING){$('#pauseCover').hidden=true;try{const u=e.target.getVideoData().video_id;if(u&&u!==chosen){finish();return}}catch(x){}}
+    if(s===YT.PlayerState.ENDED)finish()},
+   onError:()=>{destroy();show('start');err('That video can\'t play here. Try again for another one.')}}})}
+
+function finish(){destroy();st.log[today()]=(st.log[today()]||0)+1;
+ for(const k of Object.keys(st.log))if(k<new Date(Date.now()-30*864e5).toISOString().slice(0,10))delete st.log[k];
+ save();anotherArmed=false;$('#another').textContent='Watch another one';show('done');setStartText()}
+
+$('#pick').onclick=()=>{err('');if(!st.pl){err('Add your playlist link below first.');$('#pl').focus();return}
+ $('#pick').disabled=true;$('#pick').textContent='Picking...';
+ withApi(()=>getIds(ids=>{$('#pick').disabled=false;$('#pick').textContent='Pick one for me';
+  if(!ids){err('I can\'t open that playlist. Make sure it is Unlisted or Public, not Private.');return}
+  let pool=ids.filter(i=>!st.seen.includes(i));if(!pool.length){st.seen=[];pool=ids.slice()}
+  const id=pool[Math.floor(Math.random()*pool.length)];st.seen.push(id);if(st.seen.length>500)st.seen=st.seen.slice(-500);save();play(id)}))};
+$('#pauseCover').onclick=()=>{$('#pauseCover').hidden=true;try{player.playVideo()}catch(e){}};
+$('#stop').onclick=finish;
+let anotherArmed=false;
+$('#another').onclick=()=>{if(!anotherArmed){anotherArmed=true;$('#another').textContent='You said one video. Tap again if you really want another.';return}
+ anotherArmed=false;$('#another').textContent='Watch another one';show('start');$('#pick').click()};
+}
+</script>
+</body>
+</html>
