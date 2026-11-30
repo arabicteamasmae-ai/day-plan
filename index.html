@@ -148,6 +148,28 @@ details.blk summary b{white-space:nowrap;font-weight:600}
 .cm select{grid-column:1/-1}
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:40;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
+.adrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adrow button{min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.adrow button .ar{display:block;font-size:17px;font-weight:400;color:var(--green2)}
+.now .openad{margin-top:14px;min-height:48px;border-radius:999px;border:0;background:#f2f7f4;color:var(--green);font-weight:700;padding:0 20px}
+.adtabs{display:flex;gap:8px;padding:10px max(4vw,14px) 0;max-width:760px;margin:0 auto}
+.adtabs button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.adtabs button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.adprog{max-width:760px;margin:8px auto 0;padding:0 max(4vw,14px);color:var(--muted);font-size:15px}
+.adprog .bar{background:var(--line)}.adprog .bar i{background:var(--green2)}
+.ad{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.ad .h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ad .h b{font-size:16px}
+.ad .x{flex:none;background:var(--soft);color:var(--green2);border-radius:999px;padding:2px 10px;font-weight:600;font-size:14px;white-space:nowrap}
+.ad .ar{font-size:25px;line-height:2.05;text-align:right;margin:10px 0 0;white-space:pre-line}
+.ad .trn{font-size:15.5px;margin:10px 0 0;white-space:pre-line}
+.ad .mn{color:var(--muted);font-size:14.5px;margin:8px 0 0}
+.ad .nt{color:var(--terra);font-size:14px;margin:6px 0 0}
+.tap{display:block;width:100%;min-height:56px;margin-top:14px;border-radius:16px;border:0;background:var(--green);color:#fff;font-size:18px;font-weight:600;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tap b{font-size:20px}
+.ad .skip{background:none;border:0;color:var(--muted);min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.ad.done{padding:12px 16px}.ad.done .body{display:none}.ad.done .h b::after{content:"  ✓";color:var(--green2)}
+.addone{text-align:center;padding:26px 10px}.addone .ar{font-size:34px;line-height:1.6;display:block}
 @media(prefers-reduced-motion:reduce){.track{scroll-behavior:auto}.toast{transition:none}}
 </style>
 </head>
@@ -169,6 +191,7 @@ details.blk summary b{white-space:nowrap;font-weight:600}
         <section class="card next" id="next"></section>
         <section class="card food" id="food"></section>
         <button class="dhikr" id="dhikr" type="button" aria-label="Next dhikr"></button>
+        <div class="adrow"><button type="button" data-open-adh="m"><span class="ar">أَذْكَارُ الصَّبَاحِ</span>Morning adhkar</button><button type="button" data-open-adh="e"><span class="ar">أَذْكَارُ الْمَسَاءِ</span>Evening adhkar</button></div>
       </div>
     </main>
     <section id="view-day" hidden class="card" aria-label="My day">
@@ -208,6 +231,13 @@ details.blk summary b{white-space:nowrap;font-weight:600}
   <div style="text-align:center;margin-top:8px"><button type="button" class="ghost" id="slClose">Close reminders</button></div>
 </div>
 
+<div class="overlay sheet" id="adhkar" hidden>
+  <div class="shead"><span></span><h2 id="adTitle">Adhkar</h2><button class="btn pri" type="button" id="adClose">Close</button></div>
+  <div class="adtabs"><button type="button" data-adw="m">Morning</button><button type="button" data-adw="e">Evening</button></div>
+  <div class="adprog"><span id="adCount"></span><div class="bar"><i id="adBar"></i></div></div>
+  <div class="sbody" id="adBody"></div>
+</div>
+
 <div class="overlay sheet" id="settings" hidden>
   <div class="shead"><button class="btn" type="button" id="setClose">Cancel</button><h2>Settings</h2><button class="btn pri" type="button" id="setSave">Save</button></div>
   <div class="sbody" id="setBody"></div>
@@ -242,6 +272,115 @@ const DHIKR=[
  ['سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ','Subhan Allahi wa bihamdih','Glory and praise be to Allah'],
  ['لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ','La hawla wa la quwwata illa billah','There is no power and no strength except with Allah'],
  ['اَللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ','Allahumma salli ʿala Muhammad','O Allah, send blessings on Muhammad']];
+/* Morning and evening adhkar (Hisn al-Muslim set). w: b = both, m = morning only, e = evening only.
+   ar/tr = morning wording, arE/trE = evening wording where it differs. */
+const ADHKAR=[
+{id:'kursi',w:'b',n:1,t:'Ayat al-Kursi',
+ ar:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ\nاللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',
+ tr:"Aʿudhu billahi minash-shaytanir-rajim. Allahu la ilaha illa huwal-hayyul-qayyum. La ta'khudhuhu sinatun wa la nawm. Lahu ma fis-samawati wa ma fil-ard. Man dhal-ladhi yashfaʿu ʿindahu illa bi-idhnih. Yaʿlamu ma bayna aydihim wa ma khalfahum. Wa la yuhituna bi-shay'im-min ʿilmihi illa bima sha'. Wasiʿa kursiyyuhus-samawati wal-ard. Wa la ya'uduhu hifdhuhuma. Wa huwal-ʿaliyyul-ʿadhim.",
+ en:'Allah, there is no god but Him, the Ever-Living who holds everything up. Neither drowsiness nor sleep touches Him. Everything in the heavens and the earth is His, and guarding them never tires Him.'},
+{id:'quls',w:'b',n:3,t:'Al-Ikhlas, Al-Falaq, An-Nas',
+ ar:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ ﴿٤﴾\n\nبِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ﴿١﴾ مِنْ شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ﴿٤﴾ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾\n\nبِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ ﴿١﴾ مَلِكِ النَّاسِ ﴿٢﴾ إِلَٰهِ النَّاسِ ﴿٣﴾ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ﴿٤﴾ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ﴿٥﴾ مِنَ الْجِنَّةِ وَالنَّاسِ ﴿٦﴾',
+ tr:"Bismillahir-rahmanir-rahim. Qul huwallahu ahad. Allahus-samad. Lam yalid wa lam yulad. Wa lam yakul-lahu kufuwan ahad.\n\nBismillahir-rahmanir-rahim. Qul aʿudhu bi-rabbil-falaq. Min sharri ma khalaq. Wa min sharri ghasiqin idha waqab. Wa min sharrin-naffathati fil-ʿuqad. Wa min sharri hasidin idha hasad.\n\nBismillahir-rahmanir-rahim. Qul aʿudhu bi-rabbin-nas. Malikin-nas. Ilahin-nas. Min sharril-waswasil-khannas. Alladhi yuwaswisu fi sudurin-nas. Minal-jinnati wan-nas.",
+ en:'Allah is One. I seek refuge in the Lord of daybreak and the Lord of mankind from every evil. Read all three surahs, three times.'},
+{id:'mulk',w:'b',n:1,t:'We have reached the morning',tE:'We have reached the evening',
+ ar:'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَٰذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَٰذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ',
+ arE:'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَٰذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَٰذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ',
+ tr:"Asbahna wa asbahal-mulku lillah, wal-hamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa ʿala kulli shay'in qadir. Rabbi as'aluka khayra ma fi hadhal-yawmi wa khayra ma baʿdah, wa aʿudhu bika min sharri ma fi hadhal-yawmi wa sharri ma baʿdah. Rabbi aʿudhu bika minal-kasali wa su'il-kibar. Rabbi aʿudhu bika min ʿadhabin fin-nari wa ʿadhabin fil-qabr.",
+ trE:"Amsayna wa amsal-mulku lillah, wal-hamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa ʿala kulli shay'in qadir. Rabbi as'aluka khayra ma fi hadhihil-laylati wa khayra ma baʿdaha, wa aʿudhu bika min sharri ma fi hadhihil-laylati wa sharri ma baʿdaha. Rabbi aʿudhu bika minal-kasali wa su'il-kibar. Rabbi aʿudhu bika min ʿadhabin fin-nari wa ʿadhabin fil-qabr.",
+ en:'All dominion belongs to Allah. I ask You for the good of this day and what comes after it, and I seek refuge in You from its evil, from laziness, from a hard old age, and from the punishment of the Fire and the grave.',
+ enE:'All dominion belongs to Allah. I ask You for the good of this night and what comes after it, and I seek refuge in You from its evil, from laziness, from a hard old age, and from the punishment of the Fire and the grave.'},
+{id:'bika',w:'b',n:1,t:'By You we live',
+ ar:'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+ arE:'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ',
+ tr:'Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur.',
+ trE:'Allahumma bika amsayna, wa bika asbahna, wa bika nahya, wa bika namutu, wa ilaykal-masir.',
+ en:'O Allah, by You we reach the morning and the evening, by You we live and die, and to You we will be raised.',
+ enE:'O Allah, by You we reach the evening and the morning, by You we live and die, and to You is our return.'},
+{id:'sayyid',w:'b',n:1,t:'The best way to ask forgiveness',
+ ar:'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+ tr:"Allahumma anta rabbi la ilaha illa ant, khalaqtani wa ana ʿabduk, wa ana ʿala ʿahdika wa waʿdika mastataʿt, aʿudhu bika min sharri ma sanaʿt, abu'u laka bi-niʿmatika ʿalayy, wa abu'u bi-dhanbi, faghfir li, fa-innahu la yaghfirudh-dhunuba illa ant.",
+ en:'You are my Lord, You created me and I am Your servant. I admit Your blessings on me and I admit my sins, so forgive me, for no one forgives sins but You.'},
+{id:'ushhid',w:'b',n:4,t:'I call You to witness',
+ ar:'اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ',
+ arE:'اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ',
+ tr:"Allahumma inni asbahtu ush-hiduk, wa ush-hidu hamalata ʿarshik, wa mala'ikatak, wa jamiʿa khalqik, annaka antallahu la ilaha illa anta wahdaka la sharika lak, wa anna Muhammadan ʿabduka wa rasuluk.",
+ trE:"Allahumma inni amsaytu ush-hiduk, wa ush-hidu hamalata ʿarshik, wa mala'ikatak, wa jamiʿa khalqik, annaka antallahu la ilaha illa anta wahdaka la sharika lak, wa anna Muhammadan ʿabduka wa rasuluk.",
+ en:'O Allah, I call You, the bearers of Your Throne, Your angels and all Your creation to witness that You are Allah, there is no god but You alone, and that Muhammad is Your servant and messenger.'},
+{id:'nima',w:'b',n:1,t:'Every blessing is from You',
+ ar:'اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+ arE:'اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+ tr:'Allahumma ma asbaha bi min niʿmatin aw bi-ahadin min khalqika fa-minka wahdaka la sharika lak, fa-lakal-hamdu wa lakash-shukr.',
+ trE:'Allahumma ma amsa bi min niʿmatin aw bi-ahadin min khalqika fa-minka wahdaka la sharika lak, fa-lakal-hamdu wa lakash-shukr.',
+ en:'O Allah, every blessing that I or anyone of Your creation has is from You alone, so all praise and thanks are Yours.'},
+{id:'afini',w:'b',n:3,t:'Keep me well',
+ ar:'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ',
+ tr:'Allahumma ʿafini fi badani, Allahumma ʿafini fi samʿi, Allahumma ʿafini fi basari, la ilaha illa ant. Allahumma inni aʿudhu bika minal-kufri wal-faqr, wa aʿudhu bika min ʿadhabil-qabr, la ilaha illa ant.',
+ en:'O Allah, keep my body, my hearing and my sight well. I seek refuge in You from disbelief, poverty and the punishment of the grave.'},
+{id:'hasbi',w:'b',n:7,t:'Allah is enough for me',
+ ar:'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+ tr:'Hasbiyallahu la ilaha illa huwa, ʿalayhi tawakkaltu, wa huwa rabbul-ʿarshil-ʿadhim.',
+ en:'Allah is enough for me. There is no god but Him. I put my trust in Him, and He is the Lord of the mighty Throne.'},
+{id:'afw',w:'b',n:1,t:'Pardon and well-being',
+ ar:'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي',
+ tr:"Allahumma inni as'alukal-ʿafwa wal-ʿafiyata fid-dunya wal-akhirah. Allahumma inni as'alukal-ʿafwa wal-ʿafiyata fi dini wa dunyaya wa ahli wa mali. Allahummastur ʿawrati, wa amin rawʿati. Allahummahfadhni min bayni yadayya, wa min khalfi, wa ʿan yamini, wa ʿan shimali, wa min fawqi, wa aʿudhu bi-ʿadhamatika an ughtala min tahti.",
+ en:'O Allah, I ask You for pardon and well-being in this life and the next, in my religion, my life, my family and my wealth. Cover my faults, calm my fears, and protect me from every side.'},
+{id:'alim',w:'b',n:1,t:'Knower of the unseen',
+ ar:'اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءًا، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ',
+ tr:"Allahumma ʿalimal-ghaybi wash-shahadah, fatiras-samawati wal-ard, rabba kulli shay'in wa malikah, ash-hadu an la ilaha illa ant, aʿudhu bika min sharri nafsi, wa min sharrish-shaytani wa shirkih, wa an aqtarifa ʿala nafsi su'an, aw ajurrahu ila muslim.",
+ en:'O Allah, Knower of the unseen and the seen, Creator of the heavens and the earth, I seek refuge in You from the evil in myself and from Satan, and from wronging myself or bringing harm to another Muslim.'},
+{id:'bismi',w:'b',n:3,t:'Nothing can harm',
+ ar:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ، وَهُوَ السَّمِيعُ الْعَلِيمُ',
+ tr:"Bismillahil-ladhi la yadurru maʿasmihi shay'un fil-ardi wa la fis-sama', wa huwas-samiʿul-ʿalim.",
+ en:'In the name of Allah, with whose name nothing on earth or in the heavens can cause harm. He is the All-Hearing, the All-Knowing.'},
+{id:'radi',w:'b',n:3,t:'I am pleased',
+ ar:'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',
+ tr:'Raditu billahi rabba, wa bil-islami dina, wa bi-Muhammadin sallallahu ʿalayhi wa sallama nabiyya.',
+ en:'I am pleased with Allah as my Lord, Islam as my religion and Muhammad, peace be upon him, as my Prophet.'},
+{id:'hayy',w:'b',n:1,t:'O Ever-Living',
+ ar:'يَا حَيُّ يَا قَيُّومُ، بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِيَ كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ',
+ tr:"Ya Hayyu ya Qayyum, bi-rahmatika astaghith, aslih li sha'niya kullah, wa la takilni ila nafsi tarfata ʿayn.",
+ en:'O Ever-Living, O Sustainer, I call on Your mercy for help. Set all my affairs right and do not leave me to myself, even for the blink of an eye.'},
+{id:'rabbil',w:'b',n:1,t:'The good of this day',tE:'The good of this night',
+ ar:'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَٰذَا الْيَوْمِ: فَتْحَهُ، وَنَصْرَهُ، وَنُورَهُ، وَبَرَكَتَهُ، وَهُدَاهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهِ وَشَرِّ مَا بَعْدَهُ',
+ arE:'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَٰذِهِ اللَّيْلَةِ: فَتْحَهَا، وَنَصْرَهَا، وَنُورَهَا، وَبَرَكَتَهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهَا وَشَرِّ مَا بَعْدَهَا',
+ tr:"Asbahna wa asbahal-mulku lillahi rabbil-ʿalamin. Allahumma inni as'aluka khayra hadhal-yawm: fathahu, wa nasrahu, wa nurahu, wa barakatahu, wa hudah, wa aʿudhu bika min sharri ma fihi wa sharri ma baʿdah.",
+ trE:"Amsayna wa amsal-mulku lillahi rabbil-ʿalamin. Allahumma inni as'aluka khayra hadhihil-laylah: fathaha, wa nasraha, wa nuraha, wa barakataha, wa hudaha, wa aʿudhu bika min sharri ma fiha wa sharri ma baʿdaha.",
+ en:'O Allah, I ask You for the good of this day: its openings, its victory, its light, its blessing and its guidance, and I seek refuge in You from its evil and what comes after it.',
+ enE:'O Allah, I ask You for the good of this night: its openings, its victory, its light, its blessing and its guidance, and I seek refuge in You from its evil and what comes after it.'},
+{id:'fitra',w:'b',n:1,t:'On the way of Islam',
+ ar:'أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفًا مُسْلِمًا، وَمَا كَانَ مِنَ الْمُشْرِكِينَ',
+ arE:'أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفًا مُسْلِمًا، وَمَا كَانَ مِنَ الْمُشْرِكِينَ',
+ tr:'Asbahna ʿala fitratil-islam, wa ʿala kalimatil-ikhlas, wa ʿala dini nabiyyina Muhammadin sallallahu ʿalayhi wa sallam, wa ʿala millati abina Ibrahima hanifan musliman, wa ma kana minal-mushrikin.',
+ trE:'Amsayna ʿala fitratil-islam, wa ʿala kalimatil-ikhlas, wa ʿala dini nabiyyina Muhammadin sallallahu ʿalayhi wa sallam, wa ʿala millati abina Ibrahima hanifan musliman, wa ma kana minal-mushrikin.',
+ en:'We are on the natural way of Islam, the word of sincere faith, the religion of our Prophet Muhammad and the way of our father Ibrahim, who turned only to Allah.'},
+{id:'subhan',w:'b',n:100,t:'SubhanAllah wa bihamdih',
+ ar:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',tr:'Subhanallahi wa bihamdih.',en:'Glory and praise be to Allah.'},
+{id:'tahlil10',w:'b',n:10,t:'La ilaha illa Allah',note:'10 times, or once on a tired day.',
+ ar:'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+ tr:"La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ʿala kulli shay'in qadir.",
+ en:'There is no god but Allah alone, with no partner. His is the dominion and the praise, and He has power over all things.'},
+{id:'tahlil100',w:'m',n:100,t:'La ilaha illa Allah, 100 times',note:'In the morning.',
+ ar:'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+ tr:"La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ʿala kulli shay'in qadir.",
+ en:'There is no god but Allah alone, with no partner. His is the dominion and the praise, and He has power over all things.'},
+{id:'adad',w:'m',n:3,t:'As many as His creation',
+ ar:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ',
+ tr:'Subhanallahi wa bihamdih, ʿadada khalqih, wa rida nafsih, wa zinata ʿarshih, wa midada kalimatih.',
+ en:'Glory and praise be to Allah, as many times as all He created, as much as pleases Him, as heavy as His Throne and as endless as His words.'},
+{id:'ilm',w:'m',n:1,t:'Useful knowledge',
+ ar:'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
+ tr:"Allahumma inni as'aluka ʿilman nafiʿa, wa rizqan tayyiba, wa ʿamalan mutaqabbala.",
+ en:'O Allah, I ask You for knowledge that benefits, provision that is good, and deeds that are accepted.'},
+{id:'kalimat',w:'e',n:3,t:'The perfect words of Allah',
+ ar:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',
+ tr:'Aʿudhu bi-kalimatillahit-tammati min sharri ma khalaq.',
+ en:'I seek refuge in the perfect words of Allah from the evil of what He created.'},
+{id:'istighfar',w:'b',n:100,t:'Astaghfirullah',note:'100 times in the day.',
+ ar:'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',tr:'Astaghfirullaha wa atubu ilayh.',en:'I ask Allah to forgive me and I turn back to Him.'},
+{id:'salawat',w:'b',n:10,t:'Salawat on the Prophet',
+ ar:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',tr:'Allahumma salli wa sallim ʿala nabiyyina Muhammad.',en:'O Allah, send Your blessings and peace on our Prophet Muhammad.'}
+];
 const DAYS=['sun','mon','tue','wed','thu','fri','sat'];
 const DAYNAME={sun:'Sunday',mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday'};
 const ORDER=['mon','tue','wed','thu','fri','sat','sun'];
@@ -363,9 +502,9 @@ function buildDay(d){const key=DAYS[d.getDay()];let base=[];
   const len=+st.prayerDur[p.id]||15;
   ov.push({t:p.en,ar:p.ar,tr:p.en,k:'prayer',prayer:p.id,n:t!==pm[p.id]?'Prayer time began at '+fmt(pm[p.id])+'.':'Pray on time.',v:'Hey Asmae, time for '+p.en+'.',s:t,e:t+len});
   let x=t+len;
-  if(p.id==='fajr'){const a=+st.adhkarDur||10;ov.push({t:'Morning adhkar',ar:'أَذْكَارُ الصَّبَاحِ',tr:'Adhkar as-sabah',k:'spirit',n:'Your morning remembrance.',v:'Hey Asmae, time for your morning adhkar.',s:x,e:x+a});x+=a;
+  if(p.id==='fajr'){const a=+st.adhkarDur||10;ov.push({t:'Morning adhkar',adh:'m',ar:'أَذْكَارُ الصَّبَاحِ',tr:'Adhkar as-sabah',k:'spirit',n:'Your morning remembrance.',v:'Hey Asmae, time for your morning adhkar.',s:x,e:x+a});x+=a;
    if(st.quran==='morning'){const q=+st.quranDur||15;ov.push({t:'Quran',ar:'الْقُرْآنُ',tr:'al-Qurʾan',k:'spirit',n:'Your daily Quran.',v:'Hey Asmae, time for your Quran.',s:x,e:x+q})}}
-  if(p.id==='maghrib'){const a=+st.adhkarDur||10;ov.push({t:'Evening adhkar',ar:'أَذْكَارُ الْمَسَاءِ',tr:'Adhkar al-masaʾ',k:'spirit',n:'Your evening remembrance.',v:'Hey Asmae, time for your evening adhkar.',s:x,e:x+a})}}
+  if(p.id==='maghrib'){const a=+st.adhkarDur||10;ov.push({t:'Evening adhkar',adh:'e',ar:'أَذْكَارُ الْمَسَاءِ',tr:'Adhkar al-masaʾ',k:'spirit',n:'Your evening remembrance.',v:'Hey Asmae, time for your evening adhkar.',s:x,e:x+a})}}
  ov.sort((a,b)=>a.s-b.s);for(let i=0;i<ov.length-1;i++)if(ov[i].e>ov[i+1].s)ov[i].e=ov[i+1].s;
  ov=ov.filter(o=>o.e>o.s&&o.s<1440).map(o=>({...o,e:Math.min(o.e,1440)}));
  let segs=[];
@@ -430,6 +569,7 @@ function renderNow(now){const c=CUR,n=NXT;if(!c)return;
  const total=c.b-c.a,pct=Math.min(100,Math.max(0,(now-c.a)/total*100));
  $('#now').innerHTML=`<div class="lbl"><span>Now · ${esc(c.k==='prayer'?'Prayer':KINDS[c.k]||'')}</span><span>${fmtD(c.a)} to ${fmtD(c.b)}</span></div>
  <h2>${esc(c.resumed?'Back to '+lc(c.t):c.t)}</h2>${c.ar?`<p class="ar">${esc(c.ar)}</p>${c.tr&&c.tr!==c.t?`<p class="tr">${esc(c.tr)}</p>`:''}`:''}${c.n?`<p class="note">${esc(c.n)}</p>`:''}
+ ${c.adh?`<button type="button" class="openad" data-open-adh="${c.adh}">Open my ${c.adh==='m'?'morning':'evening'} adhkar</button>`:''}
  <div class="left"><strong>${dur(c.b-now)} left</strong><span>until ${fmtD(c.b)}</span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
  $('#next').innerHTML=n?`<div><div class="k">Next</div><h3>${esc(n.resumed?'Back to '+lc(n.t):n.t)}</h3></div><div class="t"><b>${fmtD(n.a)}</b><span>in ${dur(n.a-now)}</span></div>`:'';
  const f=foodLine(now.getHours()*60+now.getMinutes());$('#food').innerHTML=`<span class="tag">${esc(f[0])}</span><p>${esc(f[1])}</p>`;
@@ -569,6 +709,38 @@ $('#setSave').onclick=()=>{for(const k of DAYS)(D.days[k]||[]).sort((a,b)=>(toM(
  S=normalize(D);persist();closeSettings();lastKey='';refresh(true);lastKey=CUR?CUR.a.getTime()+'|'+CUR.t:'';toast('Saved');if(S.settings.wake)keepAwake()};
 let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
 
+
+/* ---------- adhkar reader ---------- */
+const ADK='asmae-adhkar-v1';let adW='m',adSt={date:'',m:{},e:{}};
+const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function adLoad(){try{const j=localStorage.getItem(ADK);if(j)adSt=JSON.parse(j)}catch(e){}if(adSt.date!==dkey())adSt={date:dkey(),m:{},e:{}}}
+function adSave(){try{localStorage.setItem(ADK,JSON.stringify(adSt))}catch(e){}}
+const adList=w=>ADHKAR.filter(a=>a.w==='b'||a.w===w);
+function adDone(a){const v=adSt[adW][a.id];return v==='skip'||(+v||0)>=a.n}
+function openAdhkar(w){adLoad();adW=w||(new Date().getHours()<15?'m':'e');$('#adhkar').hidden=false;renderAdhkar(true)}
+function renderAdhkar(top){const list=adList(adW),isE=adW==='e';
+ document.querySelectorAll('[data-adw]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.adw===adW)));
+ $('#adTitle').textContent=isE?'Evening adhkar':'Morning adhkar';
+ const done=list.filter(adDone).length;$('#adCount').textContent=`${done} of ${list.length} done`;$('#adBar').style.width=(done/list.length*100).toFixed(1)+'%';
+ const all=done===list.length;
+ $('#adBody').innerHTML=(all?`<div class="addone"><span class="ar">تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكِ</span><p><b>Taqabbal Allahu minna wa minki.</b><br>May Allah accept it from us and from you. Your ${isE?'evening':'morning'} adhkar are done.</p></div>`:'')+
+ list.map((a,i)=>{const c=adSt[adW][a.id],n=c==='skip'?a.n:(+c||0),fin=adDone(a);
+  return`<article class="ad${fin?' done':''}" id="ad-${a.id}"><div class="h"><b>${i+1}. ${esc(isE&&a.tE?a.tE:a.t)}</b><span class="x">${a.n===1?'once':a.n+' times'}</span></div>
+  <div class="body"><p class="ar" lang="ar">${esc(isE&&a.arE?a.arE:a.ar)}</p><p class="trn">${esc(isE&&a.trE?a.trE:a.tr)}</p><p class="mn">${esc(isE&&a.enE?a.enE:a.en)}</p>${a.note?`<p class="nt">${esc(a.note)}</p>`:''}
+  <button type="button" class="tap" data-tap="${a.id}">${a.n===1?'Tap when done':`Tap to count <b>${n} / ${a.n}</b>`}</button>
+  <button type="button" class="skip" data-skip="${a.id}">Skip this one</button></div></article>`}).join('');
+ if(top)$('#adhkar').scrollTop=0}
+function adNext(id){const list=adList(adW);const i=list.findIndex(a=>a.id===id);const nx=list.slice(i+1).find(a=>!adDone(a))||list.find(a=>!adDone(a));
+ const el=nx?document.getElementById('ad-'+nx.id):null;if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+$('#adBody').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tap){const a=ADHKAR.find(x=>x.id===t.dataset.tap);let v=+adSt[adW][a.id]||0;v=Math.min(a.n,v+1);adSt[adW][a.id]=v;adSave();
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}
+  if(v>=a.n){renderAdhkar();adNext(a.id)}else t.querySelector('b').textContent=v+' / '+a.n}
+ else if(t.dataset.skip){adSt[adW][t.dataset.skip]='skip';adSave();renderAdhkar();adNext(t.dataset.skip)}});
+$('#adhkar').addEventListener('click',e=>{const h=e.target.closest('.ad.done .h');if(!h)return;const id=h.parentElement.id.slice(3);delete adSt[adW][id];adSave();renderAdhkar();const el=document.getElementById('ad-'+id);if(el)el.scrollIntoView({block:'start'})});
+document.querySelectorAll('[data-adw]').forEach(b=>b.onclick=()=>{adW=b.dataset.adw;adLoad();renderAdhkar(true)});
+$('#adClose').onclick=()=>{$('#adhkar').hidden=true;lastTouch=Date.now()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open-adh]');if(b)openAdhkar(b.dataset.openAdh)});
 /* ---------- loop ---------- */
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
 document.addEventListener('keydown',e=>{if($('#slides').hidden)return;if(e.key==='ArrowRight'){goSlide(slIdx+1);restartSl()}else if(e.key==='ArrowLeft'){goSlide(slIdx-1);restartSl()}else if(e.key==='Escape')closeSlides()});
@@ -577,7 +749,7 @@ if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(D&&!$('#s
 const skyRO=new ResizeObserver(()=>drawSky(new Date()));skyRO.observe($('#skyFig'));
 addEventListener('resize',()=>setTab(curTab));
 setInterval(()=>{refresh(false);const idle=+S.settings.slideIdle;
- if(started&&idle>0&&$('#slides').hidden&&$('#settings').hidden&&Date.now()-lastTouch>idle*60000)openSlides()},5000);
+ if(started&&idle>0&&$('#slides').hidden&&$('#settings').hidden&&$('#adhkar').hidden&&Date.now()-lastTouch>idle*60000)openSlides()},5000);
 setInterval(()=>{dhikrI++;renderDhikr()},60000);
 renderDhikr();refresh(true);lastKey=CUR?CUR.a.getTime()+'|'+CUR.t:'';
 if(window.self===window.top&&location.protocol==='https:'){$('#watchTab').hidden=false;document.querySelector('.tabs').classList.add('hw')}
