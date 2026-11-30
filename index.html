@@ -394,8 +394,8 @@ function morning(){return[
  B('08:00','08:30','Morning latte','food','Latte with regular milk and no sugar. One plain croissant if you want it. Skipping it is even better.','Good morning Asmae. Time for your latte, with no sugar.')]}
 function afternoon(walk){return[
  B('15:15','15:30','Break','rest','Water. Pray Asr if it is time.','Hey Asmae, take a short break.'),
- B('15:30','16:00','Walk','walk','30 minutes outside. Phone in your pocket.','Hey Asmae, time for your walk.'),
- B('16:00','17:00','Main meal','food','High protein, low carb. Stop before you feel full.','Hey Asmae, time for your main meal. High protein, low carb, and stop before you feel full.'),
+ B('15:30','16:00','Walk','walk','Easy walk on the treadmill, at a pace you enjoy. Step it up only when it feels easy.','Hey Asmae, time for your easy walk.'),
+ B('16:00','17:00','Main meal','food','The family meal, a smaller portion. Salad and veggies first. Stop before you feel full.','Hey Asmae, time for your main meal. A smaller portion, veggies first, and stop before you feel full.'),
  B('17:00','19:00','Family time','family','Be with them. Phone away.','Hey Asmae, family time. Phone away.')]}
 function night(evening){return[
  ...evening,
@@ -428,26 +428,32 @@ function defaults(){
   food:{breakfast:'08:00',mealStart:'16:00',mealEnd:'17:00',kitchen:'21:00'}},
  days:{mon:ytDay(),tue:classDay('Level 1 class','Foundations One class'),wed:ytDay(),thu:classDay('Foundations One class','Majlis class'),
   fri:ytDay(true),sat:classDay('Level 1 class','Majlis class'),sun:sunDay()},
+ health:2,
  commitments:[
   C('away','Sugar in my latte. Sweetener is fine.'),
   C('away','Croissants stuffed with sugar, almonds or sweets. Only a simple, plain one.'),
   C('away','Eating until I am full and can\'t move.'),
   C('away','Eating after 9 PM. No more going to the kitchen at 1 or 2 AM.'),
-  C('away','Bread at night or with my main meal.'),
   C('away','Obsessing over the scale.'),
   C('away','Picking up my phone for one thing and ending up on shorts and Instagram.'),
   C('commit','My latte with regular milk and no sugar, and one plain croissant or piece of bread. Skipping it is even better.'),
   C('commit','Nothing else until my main meal at 4 to 5 PM.'),
-  C('commit','My main meal is high protein and low carb, and I stop before I am full.'),
+  C('commit','I eat the normal family meal, a smaller portion, with salad and veggies first. I stop before I am full.'),
+  C('commit','I keep bread and the foods I love. I just eat less of them.'),
   C('commit','Lots of water all day. An apple or a fruit is fine.'),
   C('commit','The kitchen closes at 9 PM.'),
   C('commit','I eat fewer times a day. I control my appetite.'),
-  C('commit','My meals: beef or chicken émincé with sautéed veggies, soup, Lebanese food, or a raw salad with toum.'),
+  C('commit','Hungry after 9 PM? An apple or a pomegranate, and that\'s it.'),
   C('commit','Slow and steady. I lose weight slowly, without guilt.'),
   C('commit','My five prayers, on time.'),
   C('commit','Quran every day.'),
   C('commit','Morning and evening adhkar, and dhikr through the day.'),
-  C('commit','A 30-minute walk every day.'),
+  C('commit','An easy walk every day, at a pace I enjoy. I take it up a notch only when it feels easy.'),
+  C('commit','A check-up with my doctor about eating after my surgery.'),
+  C('away','"Just tonight" with sugar. It never stays one night.'),
+  C('goal','Being healthy, not a number on the scale. I stop gaining weight.'),
+  C('remember','It\'s not about my weight anymore. It\'s about being healthy.'),
+  C('remember','Start simple. A system that is easy is a system I keep.'),
   C('remember','My happiest days are the days I keep my prayers, my Quran and my adhkar.')]}}
 
 /* ---------- state ---------- */
@@ -457,7 +463,19 @@ function normalize(o){const d=defaults();if(!o||o.v!==1||!o.days||!o.settings)re
  o.settings=Object.assign({},d.settings,o.settings);
  for(const k of ['prayerAdj','prayerDur','food'])o.settings[k]=Object.assign({},d.settings[k],o.settings[k]||{});
  for(const k of DAYS)if(!Array.isArray(o.days[k]))o.days[k]=d.days[k];
- if(!Array.isArray(o.commitments))o.commitments=d.commitments;return o}
+ if(!Array.isArray(o.commitments))o.commitments=d.commitments;return healthUpdate(o,d)}
+/* health plan update (Nov 30 2026): applied once to a saved plan */
+function healthUpdate(o,d){if((o.health||0)>=2)return o;
+ const drop=['Bread at night or with my main meal.','My main meal is high protein and low carb, and I stop before I am full.','My meals: beef or chicken émincé with sautéed veggies, soup, Lebanese food, or a raw salad with toum.','A 30-minute walk every day.'];
+ const have=new Set(o.commitments.map(c=>(c.t||'').trim()));
+ o.commitments=o.commitments.filter(c=>!drop.includes((c.t||'').trim()));
+ for(const c of d.commitments)if(!have.has(c.t))o.commitments.push(c);
+ const nb={};for(const k of DAYS)for(const b of d.days[k]||[])nb[b.t]=b;
+ for(const k of DAYS)for(const b of o.days[k]||[]){
+  if(b.t==='Main meal'&&/High protein, low carb/.test(b.n||'')){b.n=nb['Main meal'].n;b.v=nb['Main meal'].v}
+  if(b.t==='Walk'&&/30 minutes outside/.test(b.n||'')){b.n=nb['Walk'].n;b.v=nb['Walk'].v}}
+ o.health=2;o.savedAt=Date.now();return o}
+
 function loadLocal(){try{const j=localStorage.getItem(LS);if(j)return normalize(JSON.parse(j))}catch(e){}return null}
 let S=loadLocal()||defaults();
 let DB=null;
